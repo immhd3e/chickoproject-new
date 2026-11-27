@@ -38,6 +38,7 @@ function toProduct(p: ProductRow): Product {
     specs: specs.length ? specs : undefined,
     colors: colors.length ? colors : undefined,
     featured: p.featured,
+    parentId: p.parentId ?? undefined,
   };
 }
 
@@ -74,12 +75,24 @@ export async function getCategories(): Promise<Category[]> {
   }));
 }
 
+// فقط سرویس‌های اصلی (محصولاتی که زیرمجموعه‌ی کسی نیستند)
 export async function getProducts(): Promise<Product[]> {
   await connection();
   const rows = await db.product.findMany({
-    where: { active: true },
+    where: { active: true, parentId: null },
     include: productInclude,
-    orderBy: { id: "asc" },
+    orderBy: [{ sort: "asc" }, { id: "asc" }],
+  });
+  return rows.map(toProduct);
+}
+
+// زیرمجموعه‌های یک سرویس اصلی (تخت تک، کمد تک و ...)
+export async function getProductParts(parentId: number): Promise<Product[]> {
+  await connection();
+  const rows = await db.product.findMany({
+    where: { active: true, parentId },
+    include: productInclude,
+    orderBy: [{ sort: "asc" }, { id: "asc" }],
   });
   return rows.map(toProduct);
 }
@@ -87,7 +100,7 @@ export async function getProducts(): Promise<Product[]> {
 export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   await connection();
   const rows = await db.product.findMany({
-    where: { active: true, featured: true },
+    where: { active: true, featured: true, parentId: null },
     include: productInclude,
     orderBy: { id: "desc" },
     take: limit,
@@ -95,6 +108,7 @@ export async function getFeaturedProducts(limit = 8): Promise<Product[]> {
   return rows.map(toProduct);
 }
 
+// هم برای سرویس اصلی کار می‌کند، هم برای زیرمجموعه
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   await connection();
   const row = await db.product.findFirst({ where: { slug, active: true }, include: productInclude });

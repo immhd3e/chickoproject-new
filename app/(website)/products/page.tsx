@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import type { Metadata } from "next";
 
@@ -12,7 +11,6 @@ export const metadata: Metadata = { title: "محصولات" };
 type Props = {
   searchParams: Promise<{
     category?: string;
-    type?: string;
     q?: string;
     search?: string;
   }>;
@@ -28,9 +26,8 @@ function normalize(value: string) {
 }
 
 export default async function ProductsPage({ searchParams }: Props) {
-  const { category, type, q, search } = await searchParams;
+  const { category, q, search } = await searchParams;
 
-  // پشتیبانی از هر دو نام پارامتر
   const query = normalize(q ?? search ?? "");
 
   const [categories, products] = await Promise.all([
@@ -39,13 +36,9 @@ export default async function ProductsPage({ searchParams }: Props) {
   ]);
 
   const currentCat = categories.find((c) => c.slug === category);
-  const activeType = currentCat?.items.find((t) => t.slug === type);
 
-  // فیلتر محصولات
   const list = products.filter((p) => {
     if (category && p.category !== category) return false;
-
-    if (type && p.type !== type) return false;
 
     if (query) {
       const catTitle = categories.find((c) => c.slug === p.category)?.title ?? "";
@@ -68,13 +61,7 @@ export default async function ProductsPage({ searchParams }: Props) {
   return (
     <section className="mx-auto max-w-7xl px-6 py-12">
       <h1 className="text-3xl font-bold text-stone-900">
-        {query
-          ? "نتایج جستجو"
-          : activeType
-            ? activeType.title
-            : currentCat
-              ? currentCat.title
-              : "همهٔ محصولات"}
+        {query ? "نتایج جستجو" : currentCat ? currentCat.title : "همهٔ محصولات"}
       </h1>
 
       {query && (
@@ -83,7 +70,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         </p>
       )}
 
-      {currentCat && !activeType && currentCat.description && (
+      {currentCat && currentCat.description && !query && (
         <p className="mt-2 max-w-2xl text-sm leading-7 text-stone-500">
           {currentCat.description}
         </p>
@@ -105,30 +92,7 @@ export default async function ProductsPage({ searchParams }: Props) {
         ))}
       </div>
 
-      {currentCat && currentCat.items.length > 0 && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          <Link
-            href={`/products?category=${currentCat.slug}`}
-            className={chip(!type)}
-          >
-            همهٔ مدل‌ها
-          </Link>
-
-          {currentCat.items.map((t) => (
-            <Link
-              key={t.slug}
-              href={`/products?category=${currentCat.slug}&type=${t.slug}`}
-              className={chip(type === t.slug)}
-            >
-              {t.title}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <p className="mt-6 text-sm text-stone-500">
-        {toFa(list.length)} محصول
-      </p>
+      <p className="mt-6 text-sm text-stone-500">{toFa(list.length)} محصول</p>
 
       {list.length > 0 ? (
         <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -148,9 +112,7 @@ export default async function ProductsPage({ searchParams }: Props) {
 function SearchEmpty() {
   return (
     <div>
-      <p className="text-lg font-semibold text-stone-700">
-        محصولی پیدا نشد!
-      </p>
+      <p className="text-lg font-semibold text-stone-700">محصولی پیدا نشد!</p>
       <p className="mt-2 text-sm text-stone-500">
         عبارت جستجو را تغییر بده یا همه محصولات را مشاهده کن.
       </p>

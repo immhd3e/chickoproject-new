@@ -10,6 +10,8 @@ import { normalizeDigits, toFa } from "@/lib/format";
 
 export type CategoryOption = { id: number; title: string; types: { id: number; title: string }[] };
 
+export type ParentOption = { id: number; title: string; categoryId: number; typeId: number | null };
+
 export type ProductFormData = {
   id: number;
   title: string;
@@ -49,13 +51,15 @@ const money = (v: string) => {
 export default function ProductForm({
   product,
   categories,
+  parent = null,
 }: {
   product: ProductFormData | null;
   categories: CategoryOption[];
+  parent?: ParentOption | null;
 }) {
   const [state, action, pending] = useActionState<FormState, FormData>(saveProduct, { error: "" });
-  const [categoryId, setCategoryId] = useState<number | "">(product?.categoryId ?? "");
-  const [typeId, setTypeId] = useState<number | "">(product?.typeId ?? "");
+  const [categoryId, setCategoryId] = useState<number | "">(product?.categoryId ?? parent?.categoryId ?? "");
+  const [typeId, setTypeId] = useState<number | "">(product?.typeId ?? parent?.typeId ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [oldPrice, setOldPrice] = useState(product?.oldPrice ? String(product.oldPrice) : "");
 
@@ -64,6 +68,12 @@ export default function ProductForm({
   return (
     <form action={action} className="space-y-6">
       {product && <input type="hidden" name="id" value={product.id} />}
+      {parent && <input type="hidden" name="parentId" value={parent.id} />}
+      {parent && (
+        <p className="rounded-xl bg-amber-50 px-5 py-3 text-sm text-amber-900">
+          این یک <b>زیرمجموعه</b> برای «{parent.title}» است.
+        </p>
+      )}
 
       {/* ───── ضروری ───── */}
       <section className="space-y-5 rounded-2xl border border-stone-200 bg-white p-6 sm:p-8">
@@ -72,7 +82,7 @@ export default function ProductForm({
           <input id="title" name="title" defaultValue={product?.title} placeholder="مثلاً تخت کودک" className={input} />
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className={`grid gap-5 sm:grid-cols-2 ${parent ? "hidden" : ""}`}>
           <div>
             <label htmlFor="categoryId" className={label}>دسته</label>
             <select
@@ -109,7 +119,7 @@ export default function ProductForm({
             </select>
           </div>
         </div>
-        <p className={hint}>دسته یا مدل جدید لازم داری؟ از منوی «دسته‌بندی‌ها» اضافه‌اش کن.</p>
+        <p className={`${hint} ${parent ? "hidden" : ""}`}>دسته یا مدل جدید لازم داری؟ از منوی «دسته‌بندی‌ها» اضافه‌اش کن.</p>
 
         <div>
           <label htmlFor="price" className={label}>قیمت (تومان)</label>
@@ -233,7 +243,7 @@ export default function ProductForm({
         <button type="submit" disabled={pending} className="h-12 rounded-xl bg-amber-600 px-8 text-sm font-semibold text-white transition hover:bg-amber-500 disabled:opacity-60">
           {pending ? "در حال ذخیره..." : "ذخیرهٔ محصول"}
         </button>
-        <Link href="/admin/products" className="text-sm text-stone-600 transition hover:text-amber-700">انصراف</Link>
+        <Link href={parent ? `/admin/products/${parent.id}` : "/admin/products"} className="text-sm text-stone-600 transition hover:text-amber-700">انصراف</Link>
       </div>
     </form>
   );

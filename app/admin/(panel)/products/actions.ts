@@ -33,6 +33,7 @@ export async function saveProduct(
   }
 
   const id = Number(formData.get("id")) || 0;
+  const parentId = Number(formData.get("parentId")) || null;
   const title = String(formData.get("title") ?? "").trim();
   const code = String(formData.get("code") ?? "").trim().slice(0, 30);
   const price = toNumber(formData.get("price"));
@@ -157,6 +158,17 @@ export async function saveProduct(
     }
   }
 
+  // اگر زیرمجموعه است: سرویس اصلی باید معتبر باشد
+  if (parentId !== null) {
+    const parent = await db.product.findUnique({ where: { id: parentId } });
+    if (!parent || parent.parentId !== null || parent.id === id) {
+      return { error: "سرویس اصلی معتبر نیست." };
+    }
+    if (parent.categoryId !== categoryId) {
+      return { error: "دسته‌ی زیرمجموعه باید با سرویس اصلی یکی باشد." };
+    }
+  }
+
   // اطلاعات نهایی محصول
   const data = {
     title,
@@ -174,6 +186,7 @@ export async function saveProduct(
     featured,
     categoryId,
     typeId,
+    parentId,
   };
 
   // ثبت یا ویرایش محصول
@@ -197,7 +210,7 @@ export async function saveProduct(
   }
 
   refresh();
-  redirect("/admin/products");
+  redirect(parentId ? `/admin/products/${parentId}` : "/admin/products");
 }
 
 export async function deleteProduct(formData: FormData) {

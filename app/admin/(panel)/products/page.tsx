@@ -18,15 +18,16 @@ export default async function AdminProductsPage({ searchParams }: Props) {
   const { q = "", cat = "", status = "" } = await searchParams;
 
   const where: Prisma.ProductWhereInput = {
+    parentId: null,
     ...(q ? { OR: [{ title: { contains: q } }, { code: { contains: q } }] } : {}),
     ...(Number(cat) ? { categoryId: Number(cat) } : {}),
     ...(status === "active" ? { active: true } : status === "hidden" ? { active: false } : status === "featured" ? { featured: true } : {}),
   };
 
   const [products, categories, total] = await Promise.all([
-    db.product.findMany({ where, include: { category: true, type: true }, orderBy: { id: "desc" } }),
+    db.product.findMany({ where, include: { category: true, type: true, _count: { select: { parts: true } } }, orderBy: { id: "desc" } }),
     db.category.findMany({ orderBy: [{ sort: "asc" }, { id: "asc" }] }),
-    db.product.count(),
+    db.product.count({ where: { parentId: null } }),
   ]);
 
   return (
@@ -90,6 +91,7 @@ export default async function AdminProductsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-4 py-3">
                     <p className="font-medium text-stone-900">{p.title}</p>
+                    {p._count.parts > 0 && <p className="text-xs text-stone-500">{toFa(p._count.parts)} زیرمجموعه</p>}
                     {p.code && <p dir="ltr" className="text-right text-xs text-stone-500">{p.code}</p>}
                   </td>
                   <td className="px-4 py-3 text-stone-600">

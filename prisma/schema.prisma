@@ -49,12 +49,17 @@ model Product {
   categoryId       Int
   category         Category         @relation(fields: [categoryId], references: [id])
   typeId           Int?
+  parentId         Int?
+  parent           Product?         @relation("ProductParts", fields: [parentId], references: [id], onDelete: Cascade)
+  parts            Product[]        @relation("ProductParts")
+  sort             Int              @default(0)
   type             ProductType?     @relation(fields: [typeId], references: [id])
   items            CollectionItem[]
   createdAt        DateTime         @default(now())
   updatedAt        DateTime         @updatedAt
 
   @@index([categoryId])
+  @@index([parentId])
 }
 
 model Collection {
@@ -132,6 +137,7 @@ model Consultation {
 
   @@index([createdAt])
 }
+
 model Slider {
   id        Int      @id @default(autoincrement())
   image     String

@@ -15,6 +15,7 @@ export type Product = {
   specs?: { label: string; value: string }[];
   colors?: { name: string; hex: string }[];
   featured?: boolean;
+  parentId?: number; // اگه پر باشه یعنی زیرمجموعه‌ی یک سرویس اصلیه
 };
 
 export const products: Product[] = [

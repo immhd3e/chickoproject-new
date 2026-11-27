@@ -1,30 +1,64 @@
-export type Spec = { label: string; value: string };
-export type Swatch = { name: string; hex: string };
 
-function parseArray(value: string): unknown[] {
+export function parseList(value: string): string[] {
   try {
-    const data = JSON.parse(value);
-    return Array.isArray(data) ? data : [];
+    const parsed: unknown = JSON.parse(value);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is string => typeof item === "string"
+    );
   } catch {
     return [];
   }
 }
 
-export const parseList = (value: string): string[] =>
-  parseArray(value).filter((x): x is string => typeof x === "string");
+export type ProductSpec = {
+  label: string;
+  value: string;
+};
 
-export const parseSpecs = (value: string): Spec[] =>
-  parseArray(value).flatMap((x) => {
-    const o = x as Partial<Spec> | null;
-    return o && typeof o.label === "string" && typeof o.value === "string"
-      ? [{ label: o.label, value: o.value }]
-      : [];
-  });
+export type ProductColor = {
+  name: string;
+  hex: string;
+};
 
-export const parseColors = (value: string): Swatch[] =>
-  parseArray(value).flatMap((x) => {
-    const o = x as Partial<Swatch> | null;
-    return o && typeof o.name === "string" && typeof o.hex === "string"
-      ? [{ name: o.name, hex: o.hex }]
-      : [];
-  });
+export function parseSpecs(value: string): ProductSpec[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is ProductSpec =>
+        typeof item === "object" &&
+        item !== null &&
+        "label" in item &&
+        "value" in item &&
+        typeof item.label === "string" &&
+        typeof item.value === "string"
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function parseColors(value: string): ProductColor[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed.filter(
+      (item): item is ProductColor =>
+        typeof item === "object" &&
+        item !== null &&
+        "name" in item &&
+        "hex" in item &&
+        typeof item.name === "string" &&
+        typeof item.hex === "string"
+    );
+  } catch {
+    return [];
+  }
+}
