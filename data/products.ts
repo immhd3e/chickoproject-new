@@ -5,6 +5,7 @@ export type Product = {
   price: number; // تومان
   image: string;
   images?: string[];
+imageDescriptions?: string[];
   category: string; // slug دسته
   type: string; // slug مدل
   description: string;

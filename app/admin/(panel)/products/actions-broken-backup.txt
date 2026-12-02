@@ -1,0 +1,84 @@
+async function syncParts(parentId: number, formData: FormData) {
+  const ids = [
+    ...new Set(
+      formData
+        .getAll("parts")
+        .map(Number)
+        .filter((n) => Number.isInteger(n) && n !== parentId)
+    ),
+  ].slice(0, 12);
+
+  const existingProducts = await db.product.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+
+  const existingLinks = await db.productPart.findMany({
+    where: { parentId },
+    select: { partId: true, imageDescriptions: true },
+  });
+
+  const ok = new Set(existingProducts.map((e) => e.id));
+
+  const oldDescriptions = new Map(
+    existingLinks.map((link) => {
+      let descriptions: string[] = [];
+
+      try {
+        descriptions = JSON.parse(link.imageDescriptions || "[]");
+      } catch {
+        descriptions = [];
+      }
+
+      return [link.partId, descriptions];
+    })
+  );
+
+  const rows = ids
+    .filter((id) => ok.has(id))
+    .map((partId, index) => {
+      const raw = String(formData.get(`partSort_${partId}`) ?? "").trim();
+      const sort =
+        raw !== "" && Number.isFinite(Number(raw)) ? Number(raw) : index;
+
+      const rawImages = formData
+        .getAll(`partImages_${partId}`)
+        .map(String);
+
+      const rawDescriptions = formData
+        .getAll(`partImageDescriptions_${partId}`)
+        .map(String);
+
+      const pairs = rawImages
+        .map((image, i) => ({
+          image,
+          description: rawDescriptions[i] ?? "",
+        }))
+        .filter((item) => validPath(item.image))
+        .slice(0, 4);
+
+      const images = pairs.map((item) => item.image);
+
+      const imageDescriptions = formData.has(
+        `partImageDescriptions_${partId}`
+      )
+        ? pairs.map((item) => item.description)
+        : oldDescriptions.get(partId) ?? [];
+
+      return {
+        parentId,
+        partId,
+        sort,
+        image: images[0] ?? null,
+        images: JSON.stringify(images),
+        imageDescriptions: JSON.stringify(imageDescriptions),
+      };
+    });
+
+  await db.$transaction([
+    db.productPart.deleteMany({ where: { parentId } }),
+    ...(rows.length
+      ? [db.productPart.createMany({ data: rows })]
+      : []),
+  ]);
+}

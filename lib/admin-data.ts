@@ -13,3 +13,12 @@ export async function getCategoryOptions() {
     types: c.types.map((t) => ({ id: t.id, title: t.title })),
   }));
 }
+
+// محصول‌هایی که می‌شود به‌عنوان جزء یک طرح انتخاب کرد
+export async function getPartOptions(excludeId = 0) {
+  return db.product.findMany({
+    where: excludeId ? { id: { not: excludeId } } : undefined,
+    select: { id: true, title: true, image: true, price: true },
+    orderBy: { id: "desc" },
+  });
+}

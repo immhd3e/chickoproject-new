@@ -1,4 +1,3 @@
-
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -10,13 +9,10 @@ import PartsSection from "@/components/product/PartsSection";
 import ProductGallery from "@/components/product/ProductGallery";
 import Breadcrumb from "@/components/ui/Breadcrumb";
 
-import { PRODUCT_PARTS } from "@/data/parts";
-import type { Product } from "@/data/products";
-
 import {
   getCategories,
   getProductBySlug,
-  getProducts,
+  getProductParts,
 } from "@/lib/catalog";
 
 import { formatPrice, toFa } from "@/lib/format";
@@ -27,16 +23,13 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateMetadata({
-  params,
-}: Props): Promise<Metadata> {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
 
   return {
     title: product?.title ?? "محصول",
-    description:
-      product?.shortDescription ?? product?.description,
+    description: product?.shortDescription ?? product?.description,
   };
 }
 
@@ -47,33 +40,20 @@ export default async function ProductPage({ params }: Props) {
 
   if (!product) notFound();
 
-  const [all, categories] = await Promise.all([
-    getProducts(),
+  const [categories, parts] = await Promise.all([
     getCategories(),
+    getProductParts(product.id),
   ]);
 
-  const category = categories.find(
-    (c) => c.slug === product.category
-  );
+  const category = categories.find((c) => c.slug === product.category);
 
-  const type = category?.items.find(
-    (i) => i.slug === product.type
-  );
+  const type = category?.items.find((i) => i.slug === product.type);
 
-  // اجزای مستقل این طرح
-  const parts = (PRODUCT_PARTS[product.slug] ?? [])
-    .map((s) => all.find((p) => p.slug === s))
-    .filter((p): p is Product => Boolean(p));
-
-  // محاسبه تخفیف
   const discount =
     product.oldPrice && product.oldPrice > product.price
-      ? Math.round(
-          (1 - product.price / product.oldPrice) * 100
-        )
+      ? Math.round((1 - product.price / product.oldPrice) * 100)
       : 0;
 
-  // مشخصات محصول
   const specs = [
     { label: "دسته‌بندی", value: category?.title },
     { label: "مدل", value: type?.title },
@@ -89,8 +69,6 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10">
-
-      {/* مسیر صفحه */}
       <Breadcrumb
         items={[
           { label: "خانه", href: "/" },
@@ -104,25 +82,24 @@ export default async function ProductPage({ params }: Props) {
         ]}
       />
 
-      {/* اطلاعات اصلی محصول */}
-      <div className="mt-8 grid gap-10 lg:grid-cols-2">
+      {/* ۱. عکس کامل محصول */}
+      <div className="mt-6">
+        <ProductGallery
+          images={product.images ?? [product.image]}
+          title={product.title}
+        />
+      </div>
 
-        {/* عکس اصلی طرح */}
-<ProductGallery
-  mainImage={product.image}
-  images={product.images ?? []}
-  title={product.title}
-/>
-
-        <div>
+      {/* ۲. اطلاعات، مشخصات و قیمت کل */}
+      <div className="mt-10 grid gap-10 lg:grid-cols-3">
+        <div className="lg:col-span-2">
           <h1 className="text-3xl font-bold leading-[1.5] text-stone-950">
             {product.title}
           </h1>
 
           {product.code && (
             <p className="mt-1 text-sm text-stone-500">
-              کد محصول:
-              <span dir="ltr"> {product.code}</span>
+              کد محصول: <span dir="ltr">{product.code}</span>
             </p>
           )}
 
@@ -134,52 +111,15 @@ export default async function ProductPage({ params }: Props) {
             />
           </div>
 
-          {/* قیمت کل طرح */}
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <p className="text-2xl font-bold text-amber-700">
-              {formatPrice(product.price)}
-            </p>
-
-            {discount > 0 && product.oldPrice && (
-              <>
-                <p className="text-base text-stone-400 line-through">
-                  {formatPrice(product.oldPrice)}
-                </p>
-
-                <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">
-                  {toFa(discount)}٪ تخفیف
-                </span>
-              </>
-            )}
-          </div>
-
-          {/* توضیح قیمت کل */}
-          {parts.length > 0 && (
-            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-7 text-amber-900">
-              این قیمت برای <b>کل طرح</b> است. اگر فقط یکی
-              از اجزا را می‌خواهید،{" "}
-              <a
-                href="#parts"
-                className="font-semibold underline"
-              >
-                اجزای طرح
-              </a>{" "}
-              را جداگانه ببینید.
-            </p>
-          )}
-
           {product.shortDescription && (
-            <p className="mt-4 font-medium leading-8 text-stone-700">
+            <p className="mt-5 font-medium leading-8 text-stone-700">
               {product.shortDescription}
             </p>
           )}
 
-          <p className="mt-4 leading-8 text-stone-600">
-            {product.description}
-          </p>
+          <p className="mt-4 leading-8 text-stone-600">{product.description}</p>
 
-          {/* رنگ‌های محصول */}
-          {product.colors && (
+          {product.colors && product.colors.length > 0 && (
             <div className="mt-6">
               <p className="mb-3 text-sm font-medium text-stone-700">
                 رنگ‌های موجود
@@ -202,26 +142,76 @@ export default async function ProductPage({ params }: Props) {
             </div>
           )}
 
-          {/* ویژگی‌های محصول */}
           {product.features.length > 0 && (
             <ul className="mt-6 space-y-3">
-              {product.features.map((f) => (
+              {product.features.map((feature) => (
                 <li
-                  key={f}
+                  key={feature}
                   className="flex items-center gap-2 text-sm text-stone-700"
                 >
-                  <CheckCircle2
-                    size={18}
-                    className="shrink-0 text-amber-600"
-                  />
-                  {f}
+                  <CheckCircle2 size={18} className="shrink-0 text-amber-600" />
+                  {feature}
                 </li>
               ))}
             </ul>
           )}
 
-          {/* افزودن کل طرح به سبد خرید */}
-          <div className="mt-8">
+          {/* مشخصات محصول اصلی */}
+          <section className="mt-10">
+            <h2 className="text-xl font-bold text-stone-950">مشخصات محصول</h2>
+
+            <dl className="mt-5 overflow-hidden rounded-2xl border border-stone-200 bg-white">
+              {specs.map((spec, index) => (
+                <div
+                  key={spec.label}
+                  className={`flex gap-4 px-5 py-4 text-sm ${
+                    index > 0 ? "border-t border-stone-100" : ""
+                  }`}
+                >
+                  <dt className="w-32 shrink-0 text-stone-500">{spec.label}</dt>
+
+                  <dd className="font-medium text-stone-900">{spec.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+
+        {/* قیمت کل طرح */}
+        <aside className="h-fit rounded-3xl border border-stone-200 bg-white p-6 lg:sticky lg:top-44">
+          <p className="text-sm text-stone-500">
+            {parts.length > 0 ? "قیمت کل طرح" : "قیمت"}
+          </p>
+
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <p className="text-3xl font-bold text-amber-700">
+              {formatPrice(product.price)}
+            </p>
+
+            {discount > 0 && product.oldPrice && (
+              <>
+                <p className="text-base text-stone-400 line-through">
+                  {formatPrice(product.oldPrice)}
+                </p>
+
+                <span className="rounded-full bg-red-600 px-2.5 py-1 text-xs font-bold text-white">
+                  {toFa(discount)}٪ تخفیف
+                </span>
+              </>
+            )}
+          </div>
+
+          {parts.length > 0 && (
+            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm leading-7 text-amber-900">
+              فقط یکی از اجزا را می‌خواهید؟{" "}
+              <a href="#parts" className="font-semibold underline">
+                اجزای طرح
+              </a>{" "}
+              را جداگانه ببینید.
+            </p>
+          )}
+
+          <div className="mt-6">
             <AddToCartPanel
               item={{
                 id: product.id,
@@ -230,7 +220,7 @@ export default async function ProductPage({ params }: Props) {
                 price: product.price,
                 image: product.image,
               }}
-            />=
+            />
           </div>
 
           <p className="mt-4 text-xs leading-6 text-stone-500">
@@ -239,44 +229,16 @@ export default async function ProductPage({ params }: Props) {
 
           <Link
             href="/contact?subject=custom"
-            className="mt-6 inline-flex items-center rounded-xl border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-800 transition hover:border-amber-600 hover:text-amber-700"
+            className="mt-5 flex items-center justify-center rounded-xl border border-stone-300 px-5 py-3 text-sm font-semibold text-stone-800 transition hover:border-amber-600 hover:text-amber-700"
           >
             ابعاد یا طرح دیگری می‌خواهید؟ درخواست مشاوره
           </Link>
-        </div>
+        </aside>
       </div>
 
-      {/* اجزای مستقل طرح */}
+      {/* ۳. تصاویر اجزای محصول و ۴. اطلاعات و قیمت هر جزء */}
       <PartsSection parts={parts} />
-
-      {/* مشخصات محصول */}
-      <section className="mt-16">
-        <h2 className="text-xl font-bold text-stone-950">
-          مشخصات
-        </h2>
-
-        <dl className="mt-5 overflow-hidden rounded-2xl border border-stone-200 bg-white">
-          {specs.map((s, i) => (
-            <div
-              key={s.label}
-              className={`flex gap-4 px-5 py-4 text-sm ${
-                i > 0 ? "border-t border-stone-100" : ""
-              }`}
-            >
-              <dt className="w-32 shrink-0 text-stone-500">
-                {s.label}
-              </dt>
-
-              <dd className="font-medium text-stone-900">
-                {s.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* محصولات مشابه حذف شده‌اند */}
-
+      {/* <PartsSection parts={parts} parentSlug={product.slug} /> */}
     </div>
   );
 }

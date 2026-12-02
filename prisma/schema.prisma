@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -31,32 +31,33 @@ model ProductType {
 }
 
 model Product {
-  id               Int              @id @default(autoincrement())
-  slug             String           @unique
+  id               Int                 @id @default(autoincrement())
+  slug             String              @unique
   title            String
   code             String?
-  price            Int // تومان
-  oldPrice         Int? // قیمت قبل از تخفیف
+  price            Float
+  oldPrice         Float?
   image            String
-  images           String           @default("[]")
-  shortDescription String           @default("")
-  description      String           @default("")
-  features         String           @default("[]")
-  specs            String           @default("[]") // [{label, value}]
-  colors           String           @default("[]") // [{name, hex}]
-  active           Boolean          @default(true)
-  featured         Boolean          @default(false)
+  images           String              @default("[]")
+  shortDescription String              @default("")
+  description      String              @default("")
+  features         String              @default("[]")
+  specs            String              @default("[]")
+  colors           String              @default("[]")
+  active           Boolean             @default(true)
+  featured         Boolean             @default(false)
   categoryId       Int
-  category         Category         @relation(fields: [categoryId], references: [id])
+  category         Category            @relation(fields: [categoryId], references: [id])
   typeId           Int?
   parentId         Int?
-  parent           Product?         @relation("ProductParts", fields: [parentId], references: [id], onDelete: Cascade)
-  parts            Product[]        @relation("ProductParts")
-  sort             Int              @default(0)
-  type             ProductType?     @relation(fields: [typeId], references: [id])
+  parent           Product?            @relation("ProductParts", fields: [parentId], references: [id], onDelete: Cascade)
+  parts            Product[]           @relation("ProductParts")
+  customParts      CustomProductPart[]
+  sort             Int                 @default(0)
+  type             ProductType?        @relation(fields: [typeId], references: [id])
   items            CollectionItem[]
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
 
   @@index([categoryId])
   @@index([parentId])
@@ -122,7 +123,7 @@ model OrderItem {
   order     Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
   productId Int
   title     String
-  price     Int
+  price     Float
   qty       Int
 }
 
@@ -157,4 +158,34 @@ model AboutPage {
   photos     String @default("[]")
   stats      String @default("[]")
   principles String @default("[]")
+}
+
+model ProductPart {
+  id       Int @id @default(autoincrement())
+  parentId Int
+  partId   Int
+  sort     Int @default(0)
+
+  image             String?
+  images            String   @default("[]")
+  imageDescriptions String   @default("[]")
+
+  @@unique([parentId, partId])
+  @@index([parentId])
+}
+
+model CustomProductPart {
+  id                Int      @id @default(autoincrement())
+  parentId          Int
+  parent            Product  @relation(fields: [parentId], references: [id], onDelete: Cascade)
+  title             String
+  price             Float
+  oldPrice          Float?
+  images            String   @default("[]")
+  imageDescriptions String   @default("[]")
+  sort              Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([parentId])
 }
